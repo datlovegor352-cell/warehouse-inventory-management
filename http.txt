@@ -1,0 +1,61 @@
+200 /warehouse-api/login
+200 /warehouse-api/state
+Склад operator
+200 /warehouse-api/receive
+200 /warehouse-api/logout
+200 /warehouse-api/login
+200 /warehouse-api/state
+Склад keeper
+200 /warehouse-api/move
+200 /warehouse-api/logout
+200 /warehouse-api/login
+200 /warehouse-api/state
+Склад manager
+200 /warehouse-api/logout
+200 /warehouse-api/login
+200 /warehouse-api/state
+Склад admin
+200 /warehouse-api/logout
+Вход администратора в Chrome
+200 /api/users
+409 /api/users
+200 /api/logout
+200 /api/puzzle
+401 /api/login
+200 /api/puzzle
+401 /api/login
+200 /api/puzzle
+401 /api/login
+200 /api/puzzle
+401 /api/login
+После перезапуска вход заблокирован
+200 /api/puzzle
+200 /api/login
+200 /api/users/5/unblock
+200 /api/logout
+200 /api/puzzle
+200 /api/login
+403 /api/users
+200 /api/orders
+400 /api/orders
+200 /api/orders
+200 /api/orders
+200 /api/orders/3/cost
+200 /api/orders
+id 3 Q 2 expected 15546.37 SQL 15546.37 C# 15546.37
+200 /api/orders
+200 /api/orders/4/cost
+200 /api/orders
+id 4 Q 3 expected 23319.55 SQL 23319.55 C# 23319.55
+200 /api/orders/4
+200 /api/orders
+200 /api/orders
+200 /api/orders/5/cost
+200 /api/orders
+id 5 Q 5 expected 38865.92 SQL 38865.92 C# 38865.92
+200 /api/orders/5
+200 /api/logout
+200 /api/puzzle
+200 /api/login
+403 /api/orders/5/cost
+PASS

@@ -1,0 +1,14 @@
+[
+  {
+    "id": 3,
+    "status": "Новый",
+    "total": 15546.37,
+    "production_id": null
+  },
+  {
+    "id": 5,
+    "status": "В производстве",
+    "total": 38865.92,
+    "production_id": 2
+  }
+]

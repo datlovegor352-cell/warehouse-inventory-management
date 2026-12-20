@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Складской учёт</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#242629;background:white;font:15px/1.45 "Segoe UI",sans-serif}
+header,nav,.row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header{padding:14px 5%;border-bottom:1px solid #e6e7ea}
+header b{font-size:18px;margin-right:auto;font-weight:600}
+#who,small{font-size:14px;color:#535963}
+main,nav{max-width:1380px;margin:auto;padding:24px 5%}
+nav{gap:22px;padding-block:12px 0}
+nav:empty{display:none}
+h1,h2{font-weight:600;margin:0 0 18px;font-size:23px}
+h2{font-size:18px}
+button,input,select{font:inherit;color:inherit;background:white;border:1px solid #cdd0d4;border-radius:4px;padding:8px 11px;max-width:100%;min-width:0}
+button{cursor:pointer;font-weight:500}
+button:hover{background:#f2f4f6}
+button.primary{background:#24292f;border-color:#24292f;color:white}
+button.primary:hover{background:#414750}
+nav button,#exit,td button{border:0;padding:7px 0;color:#505761}
+nav button{border-bottom:2px solid transparent;border-radius:0}
+nav button.active{border-color:#222;color:#111;font-weight:600}
+td button{color:#165b96}
+td button:hover,#exit:hover{text-decoration:underline}
+label{display:flex;flex-direction:column;gap:5px;font-size:14px}
+.row{align-items:end;margin:16px 0}
+.row>*{flex:1 1 124px;min-width:0}
+.row button{flex:0 0 auto}
+.table{overflow:auto;margin:18px 0}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:14px}
+td,th{padding:10px 12px;text-align:left;border-bottom:1px solid #e6e7ea}
+th{background:#f6f7f8;font-weight:600}
+#login{max-width:330px;margin:6vh auto}
+#login .renew{border:0;padding:0;margin:0 0 15px;color:#165b96}
+button:disabled{opacity:.55;cursor:default}
+#packing label:first-child{flex-basis:300px}
+#packing input[type=number]{width:108px}
+#packing .row{align-items:end}
+#packing-summary{line-height:1.75}
+#login label{margin-bottom:14px}
+#login button.primary{width:100%}
+#login p{font-size:14px;color:#535963}
+#login .row{align-items:center;justify-content:space-between}
+#puzzle{display:grid;grid-template-columns:repeat(2,70px);gap:3px;flex:none}
+#puzzle button{width:70px;height:70px;background-image:url(puzzle.svg);background-size:140px;border-radius:2px}
+.selected{outline:2px solid #1264bb}
+dialog{border:1px solid #ddd;border-radius:6px;max-width:94vw;width:650px;padding:24px}
+dialog::backdrop{background:#18202955}
+#message{position:fixed;bottom:15px;left:5%;right:5%;margin:auto;width:fit-content;background:#24292f;color:white;padding:13px 22px;z-index:5;border-radius:4px}
+fieldset{border:1px solid #ddd;margin:15px 0;min-width:0}
+@media(max-width:600px){nav{gap:10px;font-size:14px}header{gap:8px}#who{order:3;width:100%}.row{gap:9px}#login{margin-top:12px}}
+</style></head>
+<body><header><b>Складской учёт</b><span id="who"></span><button hidden id="exit">Выйти</button></header>
+<nav></nav><main></main><dialog></dialog><div hidden id="message" role="status"></div>
+<script src="packing.js?v=1"></script><script src="app.js?v=3"></script></body></html>

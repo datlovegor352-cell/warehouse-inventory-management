@@ -1,0 +1,74 @@
+SELECT CURRENT_USER(),CURRENT_ROLE();
+[
+  {
+    "CURRENT_USER()": "pp05_reader@%",
+    "CURRENT_ROLE()": "`pp05_read`@`%`"
+  }
+]
+SELECT COUNT(*) AS products FROM products;
+[
+  {
+    "products": 2
+  }
+]
+UPDATE products SET name=name WHERE id=1;
+Ошибка SQL: UPDATE command denied to user 'pp05_reader'@'172.19.0.1' for table 'products'
+SELECT CURRENT_USER(),CURRENT_ROLE();
+[
+  {
+    "CURRENT_USER()": "pp05_writer@%",
+    "CURRENT_ROLE()": "`pp05_write`@`%`"
+  }
+]
+SELECT COUNT(*) AS products FROM products;
+[
+  {
+    "products": 2
+  }
+]
+UPDATE products SET name=name WHERE id=1;
+[]
+SELECT CURRENT_USER(),CURRENT_ROLE();
+[
+  {
+    "CURRENT_USER()": "pp05_owner@%",
+    "CURRENT_ROLE()": "`pp05_admin`@`%`"
+  }
+]
+SELECT COUNT(*) AS products FROM products;
+[
+  {
+    "products": 2
+  }
+]
+UPDATE products SET name=name WHERE id=1;
+[]
+SELECT SUM(n.norm*m.price+k.hours*o.rate_hour) wrong_unit_cost FROM material_norms n JOIN materials m ON m.id=n.material_id JOIN operation_norms k ON k.product_id=n.product_id JOIN operations o ON o.id=k.operation_id WHERE n.product_id=1;
+[
+  {
+    "wrong_unit_cost": 28214.5520000000
+  }
+]
+SELECT * FROM v_product_cost WHERE id=1;
+[
+  {
+    "id": 1,
+    "name": "Модуль производственный V09",
+    "material_cost": 5325.6840000000,
+    "operation_cost": 2447.5000000000
+  }
+]
+Прочитано: 6; строк в БД: 6
+Прочитано: 6; строк в БД: 6
+SHOW GRANTS;
+[
+  {
+    "Grants for pp05_owner@%": "GRANT USAGE ON *.* TO `pp05_owner`@`%`"
+  },
+  {
+    "Grants for pp05_owner@%": "GRANT ALL PRIVILEGES ON `pp05_verify09`.* TO `pp05_owner`@`%`"
+  },
+  {
+    "Grants for pp05_owner@%": "GRANT `pp05_admin`@`%` TO `pp05_owner`@`%`"
+  }
+]

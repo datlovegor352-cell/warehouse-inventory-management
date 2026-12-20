@@ -1,0 +1,26 @@
+[
+  {
+    "id": 8,
+    "request_id": 2,
+    "status": "Завершён",
+    "production_id": 3,
+    "department": "Участок подготовки и упаковки",
+    "new_status": "Новый"
+  },
+  {
+    "id": 8,
+    "request_id": 2,
+    "status": "Завершён",
+    "production_id": 3,
+    "department": "Участок подготовки и упаковки",
+    "new_status": "В производстве"
+  },
+  {
+    "id": 8,
+    "request_id": 2,
+    "status": "Завершён",
+    "production_id": 3,
+    "department": "Участок подготовки и упаковки",
+    "new_status": "Завершён"
+  }
+]

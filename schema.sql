@@ -1,0 +1,29 @@
+CREATE TABLE IF NOT EXISTS customers(id VARCHAR(32) PRIMARY KEY,name VARCHAR(200) NOT NULL,inn VARCHAR(32),address VARCHAR(300),phone VARCHAR(80),kind VARCHAR(80));
+CREATE TABLE IF NOT EXISTS products(id INT PRIMARY KEY,code VARCHAR(40) NOT NULL UNIQUE,name VARCHAR(200) NOT NULL);
+CREATE TABLE IF NOT EXISTS materials(id INT PRIMARY KEY,name VARCHAR(200) NOT NULL,unit VARCHAR(30) NOT NULL,price DECIMAL(14,4) NOT NULL CHECK(price>=0));
+CREATE TABLE IF NOT EXISTS operations(id INT PRIMARY KEY,name VARCHAR(200) NOT NULL,rate_hour DECIMAL(14,4) NOT NULL CHECK(rate_hour>=0));
+CREATE TABLE IF NOT EXISTS material_norms(product_id INT NOT NULL,material_id INT NOT NULL,norm DECIMAL(14,6) NOT NULL CHECK(norm>0),PRIMARY KEY(product_id,material_id),FOREIGN KEY(product_id) REFERENCES products(id),FOREIGN KEY(material_id) REFERENCES materials(id));
+CREATE TABLE IF NOT EXISTS operation_norms(product_id INT NOT NULL,operation_id INT NOT NULL,hours DECIMAL(14,6) NOT NULL CHECK(hours>0),PRIMARY KEY(product_id,operation_id),FOREIGN KEY(product_id) REFERENCES products(id),FOREIGN KEY(operation_id) REFERENCES operations(id));
+CREATE TABLE IF NOT EXISTS users(id INT AUTO_INCREMENT PRIMARY KEY,login VARCHAR(64) NOT NULL UNIQUE,password_hash VARCHAR(300) NOT NULL,full_name VARCHAR(160) NOT NULL,role ENUM('Administrator','User') NOT NULL,failed_attempts INT NOT NULL DEFAULT 0 CHECK(failed_attempts BETWEEN 0 AND 3),blocked BOOLEAN NOT NULL DEFAULT FALSE);
+CREATE TABLE IF NOT EXISTS orders(id INT AUTO_INCREMENT PRIMARY KEY,customer_id VARCHAR(32) NOT NULL,created_by INT NOT NULL,status ENUM('Новый','В производстве','Завершён') NOT NULL DEFAULT 'Новый',created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(customer_id) REFERENCES customers(id),FOREIGN KEY(created_by) REFERENCES users(id));
+CREATE TABLE IF NOT EXISTS order_lines(order_id INT NOT NULL,product_id INT NOT NULL,quantity INT NOT NULL CHECK(quantity>0),PRIMARY KEY(order_id,product_id),FOREIGN KEY(order_id) REFERENCES orders(id) ON DELETE CASCADE,FOREIGN KEY(product_id) REFERENCES products(id));
+CREATE TABLE IF NOT EXISTS order_audit(id INT AUTO_INCREMENT PRIMARY KEY,order_id INT NOT NULL,old_status VARCHAR(30),new_status VARCHAR(30) NOT NULL,changed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS production_orders(id INT AUTO_INCREMENT PRIMARY KEY,order_id INT NOT NULL UNIQUE,launch_date DATE NOT NULL,department VARCHAR(160) NOT NULL,FOREIGN KEY(order_id) REFERENCES orders(id));
+
+CREATE TABLE IF NOT EXISTS warehouses(id INT PRIMARY KEY AUTO_INCREMENT, city VARCHAR(90), name VARCHAR(120) UNIQUE, address VARCHAR(240));
+CREATE TABLE IF NOT EXISTS zones(id INT PRIMARY KEY AUTO_INCREMENT, warehouse_id INT NOT NULL, name VARCHAR(80), UNIQUE(warehouse_id,name), FOREIGN KEY(warehouse_id) REFERENCES warehouses(id));
+CREATE TABLE IF NOT EXISTS storage_places(id INT PRIMARY KEY AUTO_INCREMENT, zone_id INT NOT NULL, code VARCHAR(40) UNIQUE, FOREIGN KEY(zone_id) REFERENCES zones(id));
+CREATE TABLE IF NOT EXISTS warehouse_users(id INT PRIMARY KEY AUTO_INCREMENT,login VARCHAR(64) UNIQUE NOT NULL, full_name VARCHAR(160), password_hash VARCHAR(240), role ENUM('admin','operator','keeper','manager'),warehouse_id INT NOT NULL, revision INT DEFAULT 1, FOREIGN KEY(warehouse_id) REFERENCES warehouses(id));
+CREATE TABLE IF NOT EXISTS login_attempts(id BIGINT PRIMARY KEY AUTO_INCREMENT,user_id INT NOT NULL, outcome ENUM('ok','fail','unlock','block'), happened DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6), FOREIGN KEY(user_id) REFERENCES warehouse_users(id), INDEX(user_id,id));
+
+CREATE TABLE IF NOT EXISTS cargo_types(id INT PRIMARY KEY AUTO_INCREMENT,name VARCHAR(100) UNIQUE);
+CREATE TABLE IF NOT EXISTS packaging(id INT PRIMARY KEY AUTO_INCREMENT,name VARCHAR(100) UNIQUE);
+CREATE TABLE IF NOT EXISTS cost_items(id INT PRIMARY KEY AUTO_INCREMENT,name VARCHAR(120),unit VARCHAR(20),rate DECIMAL(12,4) CHECK(rate>=0), packaging_id INT,FOREIGN KEY(packaging_id) REFERENCES packaging(id));
+CREATE TABLE IF NOT EXISTS cargo_cost_norms(type_id INT,item_id INT,qty DECIMAL(12,5) CHECK(qty>0),PRIMARY KEY(type_id,item_id), FOREIGN KEY(type_id) REFERENCES cargo_types(id),FOREIGN KEY(item_id) REFERENCES cost_items(id));
+CREATE TABLE IF NOT EXISTS requests(id INT PRIMARY KEY AUTO_INCREMENT,draft JSON NULL,tracking VARCHAR(40) NOT NULL UNIQUE,customer_id VARCHAR(32) NOT NULL,warehouse_id INT NOT NULL,destination VARCHAR(250) NOT NULL,created_by INT NOT NULL,created_at DATETIME DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(customer_id) REFERENCES customers(id),FOREIGN KEY(warehouse_id) REFERENCES warehouses(id),FOREIGN KEY(created_by) REFERENCES warehouse_users(id));
+CREATE TABLE IF NOT EXISTS cargo_places(id INT PRIMARY KEY AUTO_INCREMENT,request_id INT NOT NULL,seq INT, UNIQUE(request_id,seq), type_id INT NOT NULL,description VARCHAR(200),package_id INT NOT NULL,
+ length_cm DECIMAL(9,2) CHECK(length_cm>0),width_cm DECIMAL(9,2) CHECK(width_cm>0),height_cm DECIMAL(9,2) CHECK(height_cm>0),kg DECIMAL(9,2) CHECK(kg>0),cost DECIMAL(14,5) DEFAULT 0,
+ place_id INT UNIQUE,FOREIGN KEY(request_id) REFERENCES requests(id),FOREIGN KEY(type_id) REFERENCES cargo_types(id),FOREIGN KEY(package_id) REFERENCES packaging(id),FOREIGN KEY(place_id) REFERENCES storage_places(id));
+CREATE TABLE IF NOT EXISTS warehouse_operations(id BIGINT PRIMARY KEY AUTO_INCREMENT,cargo_id INT NOT NULL,actor INT NOT NULL,action ENUM('Приёмка','Размещение','Перемещение','На погрузку','Отгрузка') NOT NULL,
+ source_id INT,target_id INT,happened DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6),FOREIGN KEY(cargo_id) REFERENCES cargo_places(id),FOREIGN KEY(actor) REFERENCES warehouse_users(id),FOREIGN KEY(source_id) REFERENCES storage_places(id),FOREIGN KEY(target_id) REFERENCES storage_places(id));
+CREATE TABLE IF NOT EXISTS status_history(operation_id BIGINT PRIMARY KEY,status VARCHAR(60) NOT NULL,FOREIGN KEY(operation_id) REFERENCES warehouse_operations(id));
