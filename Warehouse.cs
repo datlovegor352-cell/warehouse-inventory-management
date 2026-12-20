@@ -14,35 +14,23 @@ public static class Warehouse
     try{
         if(context.Request.Headers["X-Warehouse"]!="1" || context.Request.Host.Host is not ("127.0.0.1" or "localhost"))return Results.StatusCode(403);
         if(action=="logout"){session.Clear();return Results.Ok();}
-        bool login=action=="login";
-        bool solved=login && LoginPuzzle.Consume(context,LoginPuzzle.Read(data));
+        if(action=="login"){
+            var pieces=LoginPuzzle.Read(data);
+            var input=new LoginInput(Field("login"),data.TryGetProperty("password",out var pwd)?pwd.ToString():"",pieces);
+            var r=Accounts.SignIn(context,input,LoginPuzzle.Consume(context,pieces));
+            return r.Success?Results.Ok(new {message=r.Message}):Error(r.Message);
+        }
+        if(action=="user"){
+            return Accounts.SaveWarehouse(context,Number("id"),Field("login"),Field("password"),
+                Field("name"),Field("role"),Number("wh"),Field("unlock")=="on");
+        }
         using var db=new WarehouseDb();
         var id=session.GetInt32("warehouse-user")??0;
-        var user=db.Query("SELECT * FROM warehouse_users WHERE "+(login?"login=@p0":"id=@p0")+" FOR UPDATE",login?Required("login").ToLowerInvariant():id).FirstOrDefault();
-        if(user==null)return login?Error(Users.Wrong):Results.Unauthorized();
-        id=(int)user["id"]!;
+        var user=db.Query("SELECT w.*,u.blocked FROM warehouse_users w JOIN users u ON u.login=w.login WHERE w.id=@p0 AND u.id=@p1 FOR UPDATE",id,session.GetInt32("user")).SingleOrDefault();
+        if(user==null||Convert.ToBoolean(user["blocked"]))return Results.Unauthorized();
         var role=(string)user["role"]!;
         int wh=(int)user["warehouse_id"]!;
         int revision=(int)user["revision"]!;
-        var attempts=db.Query("SELECT outcome FROM login_attempts WHERE user_id=@p0 ORDER BY id DESC LIMIT 3",id);
-        int failures=attempts.TakeWhile(a=>a["outcome"]?.ToString()=="fail").Count();
-        bool blocked=attempts.FirstOrDefault()?["outcome"]?.ToString()=="block";
-        if(blocked){session.Clear();return Error(Users.Blocked);}
-        if(login){
-            Required("password");
-            bool ok=Users.Verify(data.GetProperty("password").GetString()!,user["password_hash"]!.ToString()!) && solved;
-            db.Run("INSERT INTO login_attempts(user_id,outcome) VALUES(@p0,@p1)",id,ok?"ok":"fail");
-            if(!ok && failures>=2){
-                db.Run("INSERT INTO login_attempts(user_id,outcome) VALUES(@p0,'block')",id);
-                db.Run("UPDATE warehouse_users SET revision=revision+1 WHERE id=@p0",id);
-            }
-            db.Commit();
-            if(!ok)return Error(failures>=2?Users.Blocked:Users.Wrong);
-            session.Clear();
-            session.SetInt32("warehouse-user",id);
-            session.SetInt32("rev",revision);
-            return Results.Ok();
-        }
         if(session.GetInt32("rev")!=revision)return Results.Unauthorized();
         bool manager=role=="manager",admin=role=="admin",receiver=role=="operator";
         string scope=manager?"1=1":receiver?"v.created_by=@p0 AND v.warehouse_id=@p1":"v.warehouse_id=@p1";
@@ -58,7 +46,7 @@ public static class Warehouse
                 var warehouses=db.Query("SELECT * FROM warehouses WHERE @p0 OR id=@p1",manager||admin,wh);
                 result=new {
                     role,wh,id,name=user["full_name"],warehouses,
-                    users=admin?db.Query("SELECT id,login,full_name,role,warehouse_id,(SELECT outcome FROM login_attempts WHERE user_id=u.id ORDER BY id DESC LIMIT 1) outcome FROM warehouse_users u"):null,
+                    users=admin?db.Query("SELECT w.id,w.login,w.full_name,w.role,w.warehouse_id,IF(u.blocked,'block','ok') outcome FROM warehouse_users w JOIN users u ON u.login=w.login"):null,
                     attempts=admin?db.Query("SELECT login,happened,outcome FROM login_attempts JOIN warehouse_users ON user_id=warehouse_users.id ORDER BY login_attempts.id DESC LIMIT 50"):null,
                     drafts=receiver?db.Query("SELECT r.id,r.destination,r.tracking,r.customer_id,c.name,CAST(r.draft AS CHAR) AS entries FROM requests r JOIN customers c ON c.id=r.customer_id WHERE created_by=@p0 AND warehouse_id=@p1 AND draft IS NOT NULL",id,wh):null,
                     customers=receiver?db.Query("SELECT * FROM customers ORDER BY name"):null,
@@ -113,19 +101,6 @@ public static class Warehouse
             case "norm" when manager:
                 db.Run("UPDATE cost_items SET rate=@p0 WHERE id=@p1",Required("rate"),Number("item"));
                 db.Run("UPDATE cargo_cost_norms SET qty=@p0 WHERE type_id=@p1 AND item_id=@p2",Required("qty"),Number("type"),Number("item"));break;
-            case "user" when admin:
-                int target=Number("id");
-                if(target==id)return Error("Используйте другую учётную запись администратора");
-                string username=Required("login").ToLowerInvariant(),password=Field("password");
-                if(!Regex.IsMatch(username,"^[a-z0-9_-]{4,64}$"))return Error("Логин от 4 до 64 латинских букв, цифр, _ или -");
-                if((target==0||password.Length>0)&&password.Length<8)return Error("Минимум 8 символов пароля");
-                var hash=password.Length>0?Users.Hash(password):null;
-                if(target==0)db.Run("INSERT INTO warehouse_users(login,password_hash,full_name,role,warehouse_id) VALUES(@p0,@p1,@p2,@p3,@p4)",username,hash,Required("name"),Required("role"),Number("wh"));
-                else {
-                    db.Run("UPDATE warehouse_users SET login=@p0,password_hash=coalesce(@p1,password_hash),full_name=@p2,role=@p3,warehouse_id=@p4,revision=revision+1 WHERE id=@p5",username,hash,Required("name"),Required("role"),Number("wh"),target);
-                    if(Field("unlock")=="on")db.Run("INSERT INTO login_attempts(user_id,outcome) VALUES(@p0,'unlock')",target);
-                }
-                break;
             default:return Results.StatusCode(403);
         }
         db.Commit();

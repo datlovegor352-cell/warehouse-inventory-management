@@ -9,7 +9,8 @@ if(args.Contains("--upgrade")){
     if(Database.Rows(c,"SELECT id FROM warehouse_users LIMIT 1").Count==0)throw new Exception("Проверьте складскую базу.");
     if(Database.Rows(c,"SELECT 1 FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='orders' AND column_name='request_id'").Count==0)
         Database.Script(c,"packing.sql");
-    Console.WriteLine("Связь с заявками доступна в "+c.Database);
+    Accounts.Upgrade(c);
+    Console.WriteLine("База обновлена: "+c.Database);
     return;
 }
 if(args.Contains("--import")){using var c=Database.Open();Console.WriteLine("Прочитано: "+Database.ImportCustomers(c,"customers.json")+"; строк в БД: "+Database.Rows(c,"SELECT id FROM customers").Count);return;}
@@ -53,8 +54,10 @@ app.Use(async(ctx,next)=>
 int? Actor(HttpContext h,bool admin=false)
 {
     int? id=h.Session.GetInt32("user");if(id is null)return null;
-    using var c=Database.Open();var users=Database.Rows(c,"SELECT blocked,role FROM users WHERE id=@id",("@id",id));
-    if(users.Count==0||Convert.ToBoolean(users[0]["blocked"])||(admin&&(string)users[0]["role"]! !="Administrator"))return null;
+    using var c=Database.Open();
+    var actor=Database.Rows(c,"SELECT u.blocked,u.role,w.revision FROM users u JOIN warehouse_users w ON w.login=u.login WHERE u.id=@id",("@id",id)).SingleOrDefault();
+    if(actor==null||Convert.ToBoolean(actor["blocked"])||h.Session.GetInt32("rev")!=(int)actor["revision"]!
+        ||(admin&&(string)actor["role"]! !="Administrator"))return null;
     return id;
 }
 IResult Denied()=>Results.Json(new {message="Вход или полномочия администратора обязательны."},statusCode:403);
@@ -63,8 +66,7 @@ app.MapGet("/api/puzzle",(HttpContext h)=>LoginPuzzle.Issue(h));
 app.MapPost("/api/login",(HttpContext h,LoginInput input)=>
 {
     bool puzzleOk=LoginPuzzle.Consume(h,input.Pieces);
-    using var c=Database.Open();var r=Users.Login(c,input,puzzleOk);
-    if(r.Success){h.Session.Clear();h.Session.SetInt32("user",r.UserId!.Value);}
+    var r=Accounts.SignIn(h,input,puzzleOk);
     return Results.Json(new {r.Success,r.Message,r.Role},statusCode:r.Success?200:401);
 });
 app.MapPost("/api/logout",(HttpContext h)=>{h.Session.Clear();return Results.Ok();});
@@ -85,11 +87,11 @@ app.MapDelete("/api/orders/{id:int}",(HttpContext h,int id)=>
 app.MapGet("/api/users",(HttpContext h)=>
 {if(Actor(h,true) is null)return Denied();using var c=Database.Open();return Results.Json(Database.Rows(c,"SELECT id,login,full_name,role,failed_attempts,blocked FROM users ORDER BY id"));});
 app.MapPost("/api/users",(HttpContext h,UserInput input)=>
-{if(Actor(h,true) is null)return Denied();using var c=Database.Open();int id=Users.Add(c,input);return Results.Json(new {id,message="Пользователь добавлен."});});
+{if(Actor(h,true) is null)return Denied();int id=Accounts.Save(0,input);return Results.Json(new {id,message="Пользователь добавлен."});});
 app.MapPut("/api/users/{id:int}",(HttpContext h,int id,UserInput input)=>
-{var actor=Actor(h,true);if(actor is null)return Denied();if(actor==id&&(input.Blocked||input.Role!="Administrator"))throw new ArgumentException("Нельзя заблокировать или понизить собственную административную запись.");using var c=Database.Open();Users.Edit(c,id,input);return Results.Ok(new {message="Данные сохранены. При снятии блокировки счётчик сброшен."});});
+{var actor=Actor(h,true);if(actor is null)return Denied();if(actor==id&&(input.Blocked||input.Role!="Administrator"))throw new ArgumentException("Нельзя заблокировать или понизить собственную административную запись.");Accounts.Save(id,input);return Results.Ok(new {message="Данные сохранены. При снятии блокировки счётчик сброшен."});});
 app.MapPost("/api/users/{id:int}/unblock",(HttpContext h,int id)=>
-{if(Actor(h,true) is null)return Denied();using var c=Database.Open();Database.Exec(c,"CALL sp_unblock(@id)",("@id",id));return Results.Ok(new {message="Блокировка снята, ошибок подряд: 0."});});
+{if(Actor(h,true) is null)return Denied();Accounts.Unlock(id);return Results.Ok(new {message="Блокировка снята, ошибок подряд: 0."});});
 app.MapPost("/warehouse-api/{action}",Warehouse.Handle);
 app.Run();
 public record OrderInput(string Customer,int Product,int Quantity);

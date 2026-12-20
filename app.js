@@ -75,7 +75,7 @@ function login(){
   submit.disabled=renew.disabled=true;
   try{await api('login',{...data,pieces:pieces.map(p=>p.id)})}
   catch(e){notice(e.message);await loadPuzzle();return}
-  await refresh();notice('Вход выполнен');
+  await refresh();notice('Вы успешно авторизовались');
  };
  loadPuzzle();
 }

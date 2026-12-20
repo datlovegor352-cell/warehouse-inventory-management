@@ -56,6 +56,14 @@ public static class Users
         if(string.IsNullOrWhiteSpace(u.Login)||string.IsNullOrWhiteSpace(u.Password))
             return new(false,Wrong);
         using var tx=c.BeginTransaction();
+        var result=Authenticate(c,u,puzzleOk);
+        tx.Commit();
+        return result;
+    }
+    internal static LoginResult Authenticate(MySqlConnection c,LoginInput u,bool puzzleOk)
+    {
+        if(string.IsNullOrWhiteSpace(u.Login)||string.IsNullOrWhiteSpace(u.Password))
+            return new(false,Wrong);
         var user=Database.Rows(c,"SELECT * FROM users WHERE login=@login FOR UPDATE",
             ("@login",Normalize(u.Login))).SingleOrDefault();
         if(user==null)return new(false,Wrong);
@@ -65,7 +73,6 @@ public static class Users
         int errors=success?0:Math.Min(3,Convert.ToInt32(user["failed_attempts"])+1);
         Database.Exec(c,"UPDATE users SET failed_attempts=@errors,blocked=@block WHERE id=@id",
             ("@errors",errors),("@block",errors==3),("@id",id));
-        tx.Commit();
         return success?new(true,"Вы успешно авторизовались",id,(string)user["role"]!)
             :new(false,errors==3?Blocked:Wrong);
     }

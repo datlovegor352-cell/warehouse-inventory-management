@@ -1,61 +1,49 @@
-200 /warehouse-api/login
-200 /warehouse-api/state
-Склад operator
-200 /warehouse-api/receive
-200 /warehouse-api/logout
-200 /warehouse-api/login
-200 /warehouse-api/state
-Склад keeper
-200 /warehouse-api/move
-200 /warehouse-api/logout
-200 /warehouse-api/login
-200 /warehouse-api/state
-Склад manager
-200 /warehouse-api/logout
-200 /warehouse-api/login
-200 /warehouse-api/state
-Склад admin
-200 /warehouse-api/logout
-Вход администратора в Chrome
-200 /api/users
-409 /api/users
-200 /api/logout
-200 /api/puzzle
-401 /api/login
-200 /api/puzzle
-401 /api/login
-200 /api/puzzle
-401 /api/login
-200 /api/puzzle
-401 /api/login
-После перезапуска вход заблокирован
-200 /api/puzzle
-200 /api/login
-200 /api/users/5/unblock
-200 /api/logout
-200 /api/puzzle
-200 /api/login
-403 /api/users
-200 /api/orders
-400 /api/orders
-200 /api/orders
-200 /api/orders
-200 /api/orders/3/cost
-200 /api/orders
-id 3 Q 2 expected 15546.37 SQL 15546.37 C# 15546.37
-200 /api/orders
-200 /api/orders/4/cost
-200 /api/orders
-id 4 Q 3 expected 23319.55 SQL 23319.55 C# 23319.55
-200 /api/orders/4
-200 /api/orders
-200 /api/orders
-200 /api/orders/5/cost
-200 /api/orders
-id 5 Q 5 expected 38865.92 SQL 38865.92 C# 38865.92
-200 /api/orders/5
-200 /api/logout
-200 /api/puzzle
-200 /api/login
-403 /api/orders/5/cost
+GET / 200
+GET /index.html 200
+GET /app.js 200
+GET /packing.js 200
+GET /puzzle.svg 200
+GET /production.html 200
+GET /Program.cs 404
+GET /dataset.json 404
+GET /compose.yaml 404
+GET /Report.docx 404
+GET /api/info 200
+GET /api/puzzle 200
+POST /api/login 200
+GET /api/users 200
+POST /api/users 409
+GET /api/puzzle 200
+POST /api/login 200
+GET /api/users 403
+GET /api/orders 200
+POST /api/orders 400
+GET /api/orders 200
+POST /api/orders 200
+GET /api/orders/6/cost 200
+GET /api/orders/6/cost 403
+DELETE /api/orders/6 200
+GET /api/orders 200
+GET /api/puzzle 200
+POST /api/login 401
+GET /api/puzzle 200
+POST /api/login 401
+GET /api/puzzle 200
+POST /api/login 401
+GET /api/me 403
+POST /api/users/9/unblock 200
+GET /api/puzzle 200
+POST /api/login 200
+warehouse state 200
+GET /api/puzzle 200
+POST /api/login 401
+warehouse login 400
+GET /api/puzzle 200
+POST /api/login 401
+warehouse state 401
+POST /api/users/9/unblock 200
+GET /api/me 403
+GET /api/puzzle 200
+POST /api/login 200
+warehouse state 200
 PASS

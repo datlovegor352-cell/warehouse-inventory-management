@@ -1,74 +1,39 @@
-SELECT CURRENT_USER(),CURRENT_ROLE();
-[
-  {
-    "CURRENT_USER()": "pp05_reader@%",
-    "CURRENT_ROLE()": "`pp05_read`@`%`"
-  }
-]
-SELECT COUNT(*) AS products FROM products;
-[
-  {
-    "products": 2
-  }
-]
-UPDATE products SET name=name WHERE id=1;
-Ошибка SQL: UPDATE command denied to user 'pp05_reader'@'172.19.0.1' for table 'products'
-SELECT CURRENT_USER(),CURRENT_ROLE();
-[
-  {
-    "CURRENT_USER()": "pp05_writer@%",
-    "CURRENT_ROLE()": "`pp05_write`@`%`"
-  }
-]
-SELECT COUNT(*) AS products FROM products;
-[
-  {
-    "products": 2
-  }
-]
-UPDATE products SET name=name WHERE id=1;
-[]
-SELECT CURRENT_USER(),CURRENT_ROLE();
-[
-  {
-    "CURRENT_USER()": "pp05_owner@%",
-    "CURRENT_ROLE()": "`pp05_admin`@`%`"
-  }
-]
-SELECT COUNT(*) AS products FROM products;
-[
-  {
-    "products": 2
-  }
-]
-UPDATE products SET name=name WHERE id=1;
-[]
-SELECT SUM(n.norm*m.price+k.hours*o.rate_hour) wrong_unit_cost FROM material_norms n JOIN materials m ON m.id=n.material_id JOIN operation_norms k ON k.product_id=n.product_id JOIN operations o ON o.id=k.operation_id WHERE n.product_id=1;
-[
-  {
-    "wrong_unit_cost": 28214.5520000000
-  }
-]
-SELECT * FROM v_product_cost WHERE id=1;
-[
-  {
-    "id": 1,
-    "name": "Модуль производственный V09",
-    "material_cost": 5325.6840000000,
-    "operation_cost": 2447.5000000000
-  }
-]
-Прочитано: 6; строк в БД: 6
-Прочитано: 6; строк в БД: 6
-SHOW GRANTS;
-[
-  {
-    "Grants for pp05_owner@%": "GRANT USAGE ON *.* TO `pp05_owner`@`%`"
-  },
-  {
-    "Grants for pp05_owner@%": "GRANT ALL PRIVILEGES ON `pp05_verify09`.* TO `pp05_owner`@`%`"
-  },
-  {
-    "Grants for pp05_owner@%": "GRANT `pp05_admin`@`%` TO `pp05_owner`@`%`"
-  }
-]
+ERROR 1142 (42000) at line 1: UPDATE command denied to user 'pp05_reader'@'localhost' for table 'products'
+CURRENT_USER()	CURRENT_ROLE()	COUNT(*)
+pp05_reader@%	`pp05_read`@`%`	2
+CURRENT_USER()	CURRENT_ROLE()	COUNT(*)
+pp05_writer@%	`pp05_write`@`%`	2
+ROW_COUNT()
+0
+CURRENT_USER()	CURRENT_ROLE()	COUNT(*)
+pp05_owner@%	`pp05_admin`@`%`	2
+ROW_COUNT()
+0
+Изделие	Материалы	Работы	На единицу	Штук	Итого, руб.
+Модуль производственный V09	5325.684	2447.50	7773.184	2	15546.37
+Изделие	Штук	Итого, руб.	Вручную, руб.	Сверка
+Модуль производственный V09	2	15546.37	15546.37	Совпадает
+Модуль производственный V09	3	23319.55	23319.55	Совпадает
+Модуль производственный V09	5	38865.92	38865.92	Совпадает
+id	customer	status	total
+5	ООО "Поставка"	Завершён	15546.37
+order_id	new_status	changed_at
+5	Новый	2026-12-20 17:26:02
+5	В производстве	2026-12-20 17:26:03
+5	Завершён	2026-12-20 17:26:08
+TABLE_TYPE	count(*)
+BASE TABLE	24
+VIEW	4
+wrong_sum
+28214.5520000000
+login	outcome
+test09	fail
+test09	fail
+test09	ok
+test09	fail
+test09	fail
+test09	fail
+test09	block
+test09	unlock
+test09	ok
+test09	ok

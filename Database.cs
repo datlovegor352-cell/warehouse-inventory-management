@@ -63,16 +63,17 @@ public static class Database
             ImportCustomers(c,"customers.json");
             Script(c,"warehouse-data.sql");
             foreach(var (login,password,name,role,wh) in new[]{
-                ("admin","admin123","Администратор","admin",1),
-                ("operator09","priem123","Приёмщик","operator",1),
+                ("admin","Admin-05!","Администратор","admin",1),
+                ("student","Student-05!","Учебный пользователь","operator",1),
                 ("keeper","sklad123","Кладовщик","keeper",1),
                 ("manager","boss1234","Начальник склада","manager",1),
                 ("operator02","priem222","Приёмщик Казани","operator",2),
                 ("keeper02","sklad222","Кладовщик Казани","keeper",2)})
-                Exec(c,"INSERT INTO warehouse_users(login,password_hash,full_name,role,warehouse_id) VALUES(@l,@p,@n,@r,@w)",
-                    ("@l",login),("@p",Users.Hash(password)),("@n",name),("@r",role),("@w",wh));
-            SeedAccount(c,"admin","Admin-05!","Учебный администратор","Administrator");
-            SeedAccount(c,"student","Student-05!","Учебный пользователь","User");
+            {
+                SeedAccount(c,login,password,name,role=="admin"?"Administrator":"User");
+                Exec(c,"INSERT INTO warehouse_users(login,full_name,role,warehouse_id) VALUES(@l,@n,@r,@w)",
+                    ("@l",login),("@n",name),("@r",role),("@w",wh));
+            }
             tx.Commit();
         }
         catch{tx.Rollback();throw;}
